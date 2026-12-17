@@ -1,0 +1,47 @@
+name: zoa-agent
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "practice | run | status"
+        required: false
+        default: "run"
+      minutes:
+        description: "run loop minutes"
+        required: false
+        default: "330"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: zoa-agent
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run
+        env:
+          IN2IT_API_KEY: ${{ secrets.IN2IT_API_KEY }}
+          ZOA_MODE: ${{ github.event.inputs.mode || 'run' }}
+          ZOA_MINUTES: ${{ github.event.inputs.minutes || '330' }}
+          ZOA_PRIVATE_GAMES: "off"
+        run: python agent.py
+      - name: Chain next run
+        if: always() && (github.event_name == 'schedule' || github.event.inputs.mode == 'run')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run zoa-agent.yml --ref main -f mode=run -f minutes=330

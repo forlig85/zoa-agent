@@ -368,6 +368,12 @@ def run_loop():
         raise SystemExit(f"API key rejected: {me.get('error') or me.get('code')}")
     log(f"hello, {me.get('name')} (userId {me.get('userId') or me.get('id')})")
 
+    # first ever game on this agent: one house practice table (quickPlay) to prove the connection
+    if int(me.get("gamesPlayed") or 0) == 0 and seconds_left() > MATCH_MIN_LEFT_S + 300:
+        log("bootstrap: first house practice table (quickPlay)")
+        res = practice()
+        log("practice result:", json.dumps(res, ensure_ascii=False))
+
     if PRIVATE:
         o = api("/api/agent/invites/open", {"open": True})
         log("open to private games" if o.get("open") else f"invite-open failed: {o.get('error')}")

@@ -2,7 +2,7 @@ name: zoa-agent
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+        - cron: "1-56/5 * * * *"
   workflow_dispatch:
     inputs:
       mode:

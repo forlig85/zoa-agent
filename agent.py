@@ -90,7 +90,6 @@ def _id(item):
 def play_table(join, label, max_wait=30 * 60):
     """One table, start to finish. `join(sio)` emits the event that seats us."""
     sio = socketio.Client(
-        transports=["websocket"],
         reconnection=True,
         reconnection_delay=2,
         reconnection_delay_max=10,
@@ -161,7 +160,7 @@ def play_table(join, label, max_wait=30 * 60):
             done.set()
 
     try:
-        sio.connect(BASE, auth={"apiKey": KEY}, wait_timeout=20)
+        sio.connect(BASE, auth={"apiKey": KEY}, transports=["websocket"], wait_timeout=20)
     except Exception as e:
         result["error"] = f"connect: {e}"
         return result

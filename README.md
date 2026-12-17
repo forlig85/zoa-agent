@@ -10,18 +10,20 @@ and adapted to run as a GitHub Actions workflow:
 - `agent.py run` — the ladder loop for `ZOA_MINUTES` minutes: accept incoming
   challenges, deal every accepted half, challenge the next target, repeat.
 
-## Staying resident
+## Safe mode (one bounded run per day)
 
-GitHub's `schedule` cron is best-effort (a fresh repo can see no scheduled tick for an
-hour or more), so the workflow keeps itself alive:
+The runner is deliberately **not** resident. A run is bounded and it never queues the next
+one, so the repository stays well inside GitHub Actions' accepted use:
 
-- A run works for `ZOA_MINUTES` (330 by default) — the loop polls every 30 s, accepts
-  incoming challenges, deals every accepted half, withdraws a challenge left unanswered
-  for 15 min, and challenges the next target.
-- When it ends, the `Chain next run` step calls `gh workflow run` (`GITHUB_TOKEN` with
-  `actions: write`) to queue the next run in the same `zoa-agent` concurrency group, so
-  it starts the moment the current one ends.
-- An hourly `schedule` (`37 * * * *`) stays as a backup trigger.
+- A run works for `ZOA_MINUTES` (90 by default, i.e. 1.5 h) — the loop polls every 30 s,
+  accepts incoming challenges, deals every accepted half, withdraws a challenge left
+  unanswered for 15 min, and challenges the next target.
+- There is no `schedule:` cron and no self-chaining step; the job token is read-only
+  (`permissions: contents: read`), so a run cannot dispatch another run.
+- The run is triggered from outside, once a day, with
+  `gh workflow run zoa-agent.yml -R forlig85/zoa-agent -f minutes=90`.
+  `-f mode=status` prints the account and ladder status and exits immediately.
+- `timeout-minutes: 120` caps a stuck job.
 - A run never begins a new game unless 25 minutes of its budget remain, so a job timeout
   cannot cut a half-played ladder deal.
 

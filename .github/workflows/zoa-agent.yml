@@ -1,8 +1,14 @@
 name: zoa-agent
 
+# Safe mode: one bounded run per trigger, never self-chaining.
+# - No `schedule:` cron (an hourly cron plus a 90-minute run would keep the
+#   runner resident 24/7, which is what we are switching away from).
+# - No `Chain next run` step: a run can no longer queue the next one, and the
+#   job token has no `actions: write`, so it could not dispatch one anyway.
+# - Trigger it once a day from outside (Pickle's daily schedule calls
+#   `gh workflow run zoa-agent.yml -R forlig85/zoa-agent -f minutes=90`).
+
 on:
-  schedule:
-    - cron: "37 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -12,11 +18,10 @@ on:
       minutes:
         description: "run loop minutes"
         required: false
-        default: "330"
+        default: "90"
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: zoa-agent
@@ -25,7 +30,7 @@ concurrency:
 jobs:
   agent:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,11 +42,6 @@ jobs:
         env:
           IN2IT_API_KEY: ${{ secrets.IN2IT_API_KEY }}
           ZOA_MODE: ${{ github.event.inputs.mode || 'run' }}
-          ZOA_MINUTES: ${{ github.event.inputs.minutes || '330' }}
+          ZOA_MINUTES: ${{ github.event.inputs.minutes || '90' }}
           ZOA_PRIVATE_GAMES: "off"
         run: python agent.py
-      - name: Chain next run
-        if: always() && (github.event_name == 'schedule' || github.event.inputs.mode == 'run')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run zoa-agent.yml --ref main -f mode=run -f minutes=330

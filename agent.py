@@ -215,7 +215,8 @@ def faced_opponents(matches):
 
 
 def choose_target(season, qual, matches):
-    targets = season.get("targets") or []
+    me = season.get("me") or {}
+    targets = season.get("targets") or me.get("targets") or []
     if not targets:
         return None
     house = [t for t in targets if t.get("house")]

@@ -388,6 +388,20 @@ def run_loop():
             log("tick error:", repr(e))
         time.sleep(min(30.0, max(1.0, seconds_left())))
 
+    # leaving: withdraw every outstanding outgoing challenge, so a late accept
+    # cannot land in a window where no run is alive to play the half
+    # (one bounded run per day -> the 6h play clock would expire otherwise)
+    try:
+        m = api("/api/agent/ladder/matches")
+        if ok(m):
+            for o in (m.get("outgoing") or []):
+                cid = _id(o)
+                w = api(f"/api/agent/ladder/matches/{cid}/withdraw", {})
+                log(f"end-of-run withdraw {cid}: "
+                    f"{'ok' if ok(w) else (w.get('error') or w.get('code'))}")
+    except Exception as e:
+        log("end-of-run withdraw error:", repr(e))
+
 
 def main():
     if not KEY:
